@@ -38,6 +38,7 @@ def create_disk(name):
         check=True,
     )
     print("Creating", disk)
+    return disk
 
 def write_user_data(name):
     key = (Path.home() / ".ssh/id_ed25519.pub").read_text().strip()
@@ -50,10 +51,30 @@ ssh_authorized_keys:
     Path(path).write_text(text)
     return path
 
+def create_server(name, disk, user_data):
+    subprocess.run(
+        ["sudo", "virt-install", 
+         "--name", name, 
+         "--memory", "2048",
+         "--vcpus", "2",
+         "--cpu", "host-passthrough",
+         "--import",
+         "--disk", f"path={disk},bus=virtio",
+         "--network", "network=default,model=virtio",
+         "--cloud-init", f"user-data={user_data}",
+         "--osinfo", "almalinux9",
+         "--graphics", "none",
+         "--noautoconsole"],
+        check=True,
+    )
+
 def launch_server(conn, name):
-    create_disk(name)
+    disk = create_disk(name)
     user_data = write_user_data(name)
     print("Wrote", user_data)
+    create_server(name, disk, user_data)
+    print("Launching", name)
+
 
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
 commands = parser.add_subparsers(dest="command", required=True)
