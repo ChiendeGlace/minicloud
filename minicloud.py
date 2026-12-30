@@ -47,6 +47,15 @@ def write_user_data(name):
 hostname: {name}
 ssh_authorized_keys:
   -  {key}
+packages:
+  - nginx
+  - firewalld
+runcmd:
+  - systemctl enable --now nginx firewalld
+  - firewall-cmd --permanent --add-service=http
+  - firewall-cmd --reload
+  - rm -f /usr/share/nginx/html/index.html
+  - echo "<h1>Hello from {name}</h1>" > /usr/share/nginx/html/index.html
 """
     path = f"/tmp/{name}-user-data"
     Path(path).write_text(text)
