@@ -1,5 +1,6 @@
 import argparse
 import libvirt 
+import subprocess
 
 def list_servers(conn):
     for server in conn.listAllDomains():
@@ -26,6 +27,20 @@ def stop_server(conn, name):
     else:
         print(name, "server not running")
 
+IMAGES = "/var/lib/libvirt/images"
+
+def create_disk(name):
+    base = f"{IMAGES}/alma10-base.qcow2"
+    disk = f"{IMAGES}/{name}.qcow2"
+    subprocess.run(
+        ["sudo", "qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, disk, "20G"],
+        check=True,
+    )
+    print("Creating", disk)
+
+def launch_server(conn, name):
+    create_disk(name)
+
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
 commands = parser.add_subparsers(dest="command", required=True)
 commands.add_parser("list", help="show all servers")
@@ -33,6 +48,8 @@ start_parser = commands.add_parser("start", help="start a server")
 start_parser.add_argument("name")
 stop_parser = commands.add_parser("stop", help="stop a server")
 stop_parser.add_argument("name")
+launch_parser = commands.add_parser("launch", help="launch a server")
+launch_parser.add_argument("name")
 
 args = parser.parse_args()
 
@@ -44,5 +61,7 @@ elif args.command == "start":
     start_server(conn, args.name)
 elif args.command == "stop":
     stop_server(conn, args.name)
+elif args.command == "launch":
+    launch_server(conn, args.name)
 
 conn.close()
