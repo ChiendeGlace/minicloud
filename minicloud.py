@@ -135,40 +135,44 @@ def open_server(conn, name):
     check_port(name, ip, 80)
     webbrowser.open(f"http://{ip}")
 
-parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
-commands = parser.add_subparsers(dest="command", required=True)
-commands.add_parser("list", help="show all servers")
-start_parser = commands.add_parser("start", help="start a server")
-start_parser.add_argument("name")
-stop_parser = commands.add_parser("stop", help="stop a server")
-stop_parser.add_argument("name")
-launch_parser = commands.add_parser("launch", help="launch a server")
-launch_parser.add_argument("name")
-delete_parser = commands.add_parser("delete", help="delete a server")
-delete_parser.add_argument("name")
-connect_parser = commands.add_parser("connect", help="connect to a server")
-connect_parser.add_argument("name")
-open_parser = commands.add_parser("open", help="open the web server in the browser")
-open_parser.add_argument("name")
+def main():
+    parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list", help="show all servers")
+    start_parser = commands.add_parser("start", help="start a server")
+    start_parser.add_argument("name")
+    stop_parser = commands.add_parser("stop", help="stop a server")
+    stop_parser.add_argument("name")
+    launch_parser = commands.add_parser("launch", help="launch a server")
+    launch_parser.add_argument("name")
+    delete_parser = commands.add_parser("delete", help="delete a server")
+    delete_parser.add_argument("name")
+    connect_parser = commands.add_parser("connect", help="connect to a server")
+    connect_parser.add_argument("name")
+    open_parser = commands.add_parser("open", help="open the web server in the browser")
+    open_parser.add_argument("name")
 
 
-args = parser.parse_args()
+    args = parser.parse_args()
 
-conn = libvirt.open("qemu:///system")
+    conn = libvirt.open("qemu:///system")
 
-if args.command == "list":
-    list_servers(conn)
-elif args.command == "start":
-    start_server(conn, args.name)
-elif args.command == "stop":
-    stop_server(conn, args.name)
-elif args.command == "launch":
-    launch_server(conn, args.name)
-elif args.command == "delete":
-    delete_server(conn, args.name)
-elif args.command == "connect":
-    connect_server(conn, args.name)
-elif args.command == "open":
-    open_server(conn, args.name)
+    if args.command == "list":
+        list_servers(conn)
+    elif args.command == "start":
+        start_server(conn, args.name)
+    elif args.command == "stop":
+        stop_server(conn, args.name)
+    elif args.command == "launch":
+        launch_server(conn, args.name)
+    elif args.command == "delete":
+        delete_server(conn, args.name)
+    elif args.command == "connect":
+        connect_server(conn, args.name)
+    elif args.command == "open":
+        open_server(conn, args.name)
 
-conn.close()
+    conn.close()
+
+if __name__ == "__main__":
+    main()
