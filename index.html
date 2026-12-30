@@ -3,14 +3,59 @@
 <head>
   <meta charset="utf-8">
   <title>minicloud</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f4f6f8;
+      color: #1f2933;
+      max-width: 860px;
+      margin: 48px auto;
+      padding: 0 20px;
+    }
+    h1 { font-size: 28px; margin-bottom: 20px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+    th, td { text-align: left; padding: 14px 18px; }
+    th { background: #232f3e; color: white; font-size: 14px; }
+    td { border-top: 1px solid #e4e7eb; }
+    tbody tr:hover { background: #f9fafb; }
+    td:first-child { font-weight: 600; }
+    td:nth-child(3) { font-family: monospace; font-size: 15px; }
+    tr.running td:nth-child(2) { color: #0b7a4b; font-weight: 600; }
+    tr.stopped td:nth-child(2) { color: #6b7280; }
+    button, input {
+      font: inherit;
+      font-size: 14px;
+      padding: 6px 14px;
+      border: 1px solid #cbd2d9;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+    }
+    button { margin-right: 8px; cursor: pointer; }
+    button:hover { background: #eef2f6; border-color: #9aa5b1; }
+  </style>
 </head>
 <body>
   <h1>minicloud</h1>
   <table>
-    <thead><tr><th>Name</th><th>State</th><th>Address</th></tr></thead>
+    <thead><tr><th>Name</th><th>State</th><th>Address</th><th>Actions</th></tr></thead>
     <tbody id="servers"></tbody>
   </table>
   <script>
+    function addButton(cell, label, url) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = () => fetch(url, { method: "POST" }).then(refresh);
+      cell.append(button);
+    }
+ 
     async function refresh() {
       const response = await fetch("/servers");
       const servers = await response.json();
@@ -18,9 +63,13 @@
       table.replaceChildren();
       for (const server of servers) {
         const row = table.insertRow();
+        row.className = server.state;
         row.insertCell().textContent = server.name;
         row.insertCell().textContent = server.state;
         row.insertCell().textContent = server.ip;
+        const actions = row.insertCell();
+        addButton(actions, "Start", `/servers/${server.name}/start`);
+        addButton(actions, "Stop", `/servers/${server.name}/stop`);
       }
     }
     refresh();
@@ -28,3 +77,4 @@
   </script>
 </body>
 </html>
+ 

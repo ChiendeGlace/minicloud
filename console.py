@@ -15,3 +15,17 @@ def servers():
     return minicloud.get_servers(conn)
     conn.close()
     return result 
+
+@app.post("/servers/{name}/start")
+def start(name):
+    conn = libvirt.open("qemu:///system")
+    minicloud.start_server(conn, name)
+    conn.close()
+    return {"ok": True}
+
+@app.post("/servers/{name}/stop")
+def stop(name):
+    conn = libvirt.open("qemu:///system")
+    minicloud.stop_server(conn, name)
+    conn.close()
+    return {"ok": True}
