@@ -4,14 +4,24 @@ import subprocess
 from pathlib import Path
 import sys
 import webbrowser
+import socket
+
+def find_ip(server):
+    source = libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_LEASE
+    for card in server.interfaceAddresses(source).values():
+        for address in card["addrs"]:
+            return address["addr"]    
+    return None 
 
 def list_servers(conn):
     for server in conn.listAllDomains():
         if server.isActive():
             state = "running"
+            ip = find_ip(server)
         else:
             state = "stopped"
-        print(server.name(), state)
+            ip = "-"
+        print(server.name(), state, ip)
 
 
 def start_server(conn, name):
@@ -26,9 +36,9 @@ def stop_server(conn, name):
     server = conn.lookupByName(name)
     if server.isActive():
         server.shutdown()
-        print(name, "stopped")
+        print(name, "is stopping")
     else:
-        print(name, "server not running")
+        print(name, "is not running")
 
 ### Server creation
 IMAGES = "/var/lib/libvirt/images"
@@ -104,18 +114,25 @@ def get_ip(conn, name):
     server = conn.lookupByName(name)
     if not server.isActive():
         sys.exit(f"{name} is not running")
-    source = libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_LEASE
-    for card in server.interfaceAddresses(source).values():
-        for address in card["addrs"]:
-            return address["addr"]
-    sys.exit(f"{name} has no address yet, try again in a minute")
+    ip = find_ip(server)
+    if ip is None:
+        sys.exit(f"{name} has no address yet, try again in a minute")
+    return ip
+
+def check_port(name, ip, port):
+    try: 
+        socket.create_connection((ip, port), timeout=2).close()
+    except OSError:
+        sys.exit(f"{name} is still starting, try again in a minute")
 
 def connect_server(conn, name):
     ip = get_ip(conn, name)
+    check_port(name, ip, 22)
     subprocess.run(["ssh", f"almalinux@{ip}"])
 
 def open_server(conn, name):
     ip = get_ip(conn, name)
+    check_port(name, ip, 80)
     webbrowser.open(f"http://{ip}")
 
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
