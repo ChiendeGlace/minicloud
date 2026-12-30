@@ -2,6 +2,8 @@ import argparse
 import libvirt 
 import subprocess
 from pathlib import Path
+import sys
+import webbrowser
 
 def list_servers(conn):
     for server in conn.listAllDomains():
@@ -34,6 +36,8 @@ IMAGES = "/var/lib/libvirt/images"
 def create_disk(name):
     base = f"{IMAGES}/alma10-base.qcow2"
     disk = f"{IMAGES}/{name}.qcow2"
+    if Path(disk).exists():
+        sys.exit(f"{name} already has a disk, so I stopped")
     subprocess.run(
         ["sudo", "qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", base, disk, "20G"],
         check=True,
@@ -95,6 +99,24 @@ def  delete_server(conn, name):
     subprocess.run(["sudo", "rm", f"{IMAGES}/{name}.qcow2"], check=True)
     print(name, "deleted")
 
+### Connecting to the server
+def get_ip(conn, name):
+    server = conn.lookupByName(name)
+    if not server.isActive():
+        sys.exit(f"{name} is not running")
+    source = libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_LEASE
+    for card in server.interfaceAddresses(source).values():
+        for address in card["addrs"]:
+            return address["addr"]
+    sys.exit(f"{name} has no address yet, try again in a minute")
+
+def connect_server(conn, name):
+    ip = get_ip(conn, name)
+    subprocess.run(["ssh", f"almalinux@{ip}"])
+
+def open_server(conn, name):
+    ip = get_ip(conn, name)
+    webbrowser.open(f"http://{ip}")
 
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
 commands = parser.add_subparsers(dest="command", required=True)
@@ -107,6 +129,10 @@ launch_parser = commands.add_parser("launch", help="launch a server")
 launch_parser.add_argument("name")
 delete_parser = commands.add_parser("delete", help="delete a server")
 delete_parser.add_argument("name")
+connect_parser = commands.add_parser("connect", help="connect to a server")
+connect_parser.add_argument("name")
+open_parser = commands.add_parser("open", help="open the web server in the browser")
+open_parser.add_argument("name")
 
 
 args = parser.parse_args()
@@ -123,5 +149,9 @@ elif args.command == "launch":
     launch_server(conn, args.name)
 elif args.command == "delete":
     delete_server(conn, args.name)
+elif args.command == "connect":
+    connect_server(conn, args.name)
+elif args.command == "open":
+    open_server(conn, args.name)
 
 conn.close()
