@@ -23,9 +23,15 @@ def list_servers(conn):
             ip = "-"
         print(server.name(), state, ip)
 
+def find_server(conn, name):
+    try:
+        return conn.lookupByName(name)
+    except libvirt.libvirtError:
+        sys.exit(f"There is no server called {name}")
+
 
 def start_server(conn, name):
-    server = conn.lookupByName(name)
+    server = find_server(conn, name)
     if server.isActive():
         print(name, "is already running")
     else:
@@ -33,7 +39,7 @@ def start_server(conn, name):
         print(name, "started")
 
 def stop_server(conn, name):
-    server = conn.lookupByName(name)
+    server = find_server(conn, name)
     if server.isActive():
         server.shutdown()
         print(name, "is stopping")
@@ -102,7 +108,7 @@ def launch_server(conn, name):
 
 ### Server deletion
 def  delete_server(conn, name):
-    server = conn.lookupByName(name)
+    server = find_server(conn, name)
     if server.isActive():
         server.destroy()
     server.undefine()
@@ -111,7 +117,7 @@ def  delete_server(conn, name):
 
 ### Connecting to the server
 def get_ip(conn, name):
-    server = conn.lookupByName(name)
+    server = find_server(conn, name)
     if not server.isActive():
         sys.exit(f"{name} is not running")
     ip = find_ip(server)
