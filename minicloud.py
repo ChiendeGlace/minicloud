@@ -1,6 +1,7 @@
 import argparse
 import libvirt 
 import subprocess
+from pathlib import Path
 
 def list_servers(conn):
     for server in conn.listAllDomains():
@@ -38,8 +39,21 @@ def create_disk(name):
     )
     print("Creating", disk)
 
+def write_user_data(name):
+    key = (Path.home() / ".ssh/id_ed25519.pub").read_text().strip()
+    text = f"""#cloud-config
+hostname: {name}
+ssh_authorized_keys:
+  -  {key}
+"""
+    path = f"/tmp/{name}-user-data"
+    Path(path).write_text(text)
+    return path
+
 def launch_server(conn, name):
     create_disk(name)
+    user_data = write_user_data(name)
+    print("Wrote", user_data)
 
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
 commands = parser.add_subparsers(dest="command", required=True)
