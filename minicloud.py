@@ -1,5 +1,5 @@
 import argparse
-import libvirt 
+import libvirt
 import subprocess
 from pathlib import Path
 import sys
@@ -10,10 +10,12 @@ def find_ip(server):
     source = libvirt.VIR_DOMAIN_INTERFACE_ADDRESSES_SRC_LEASE
     for card in server.interfaceAddresses(source).values():
         for address in card["addrs"]:
-            return address["addr"]    
-    return None 
+            return address["addr"]
+    return None
 
-def list_servers(conn):
+
+def get_servers(conn):
+    servers = []
     for server in conn.listAllDomains():
         if server.isActive():
             state = "running"
@@ -21,7 +23,13 @@ def list_servers(conn):
         else:
             state = "stopped"
             ip = "-"
-        print(server.name(), state, ip)
+        servers.append({"name": server.name(), "state": state, "ip": ip})
+    return servers
+
+
+def list_servers(conn):
+    for server in get_servers(conn):
+        print(server["name"], server["state"], server["ip"])
 
 def find_server(conn, name):
     try:
@@ -83,8 +91,8 @@ runcmd:
 
 def create_server(name, disk, user_data):
     subprocess.run(
-        ["sudo", "virt-install", 
-         "--name", name, 
+        ["sudo", "virt-install",
+         "--name", name,
          "--memory", "2048",
          "--vcpus", "2",
          "--cpu", "host-passthrough",
@@ -126,7 +134,7 @@ def get_ip(conn, name):
     return ip
 
 def check_port(name, ip, port):
-    try: 
+    try:
         socket.create_connection((ip, port), timeout=2).close()
     except OSError:
         sys.exit(f"{name} is still starting, try again in a minute")

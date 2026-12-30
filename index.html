@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>minicloud</title>
+</head>
+<body>
+  <h1>minicloud</h1>
+  <table>
+    <thead><tr><th>Name</th><th>State</th><th>Address</th></tr></thead>
+    <tbody id="servers"></tbody>
+  </table>
+  <script>
+    async function refresh() {
+      const response = await fetch("/servers");
+      const servers = await response.json();
+      const table = document.getElementById("servers");
+      table.replaceChildren();
+      for (const server of servers) {
+        const row = table.insertRow();
+        row.insertCell().textContent = server.name;
+        row.insertCell().textContent = server.state;
+        row.insertCell().textContent = server.ip;
+      }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
