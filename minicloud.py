@@ -28,6 +28,7 @@ def stop_server(conn, name):
     else:
         print(name, "server not running")
 
+### Server creation
 IMAGES = "/var/lib/libvirt/images"
 
 def create_disk(name):
@@ -76,6 +77,16 @@ def launch_server(conn, name):
     print("Launching", name)
 
 
+### Server deletion
+def  delete_server(conn, name):
+    server = conn.lookupByName(name)
+    if server.isActive():
+        server.destroy()
+    server.undefine()
+    subprocess.run(["sudo", "rm", f"{IMAGES}/{name}.qcow2"], check=True)
+    print(name, "deleted")
+
+
 parser = argparse.ArgumentParser(description="A mini EC2 on your own computer")
 commands = parser.add_subparsers(dest="command", required=True)
 commands.add_parser("list", help="show all servers")
@@ -85,6 +96,9 @@ stop_parser = commands.add_parser("stop", help="stop a server")
 stop_parser.add_argument("name")
 launch_parser = commands.add_parser("launch", help="launch a server")
 launch_parser.add_argument("name")
+delete_parser = commands.add_parser("delete", help="delete a server")
+delete_parser.add_argument("name")
+
 
 args = parser.parse_args()
 
@@ -98,5 +112,7 @@ elif args.command == "stop":
     stop_server(conn, args.name)
 elif args.command == "launch":
     launch_server(conn, args.name)
+elif args.command == "delete":
+    delete_server(conn, args.name)
 
 conn.close()
