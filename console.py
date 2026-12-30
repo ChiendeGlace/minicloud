@@ -29,3 +29,17 @@ def stop(name):
     minicloud.stop_server(conn, name)
     conn.close()
     return {"ok": True}
+
+@app.post("/servers/{name}/launch")
+def launch(name):
+    conn = libvirt.open("qemu:///system")
+    minicloud.launch_server(conn, name)
+    conn.close()
+    return {"ok": True}
+
+@app.post("/servers/{name}/delete")
+def delete(name):
+    conn = libvirt.open("qemu:///system")
+    minicloud.delete_server(conn, name)
+    conn.close()
+    return {"ok": True}
